@@ -1,0 +1,524 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SciEscape: Misi Ilmuwan Muda by Rizka</title>
+    <!-- Canvas Confetti Library via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #163229 0%, #0d1f19 100%);
+            --bg-card: #1f4237;
+            --text-main: #f0fdf4;
+            --text-muted: #a7f3d0;
+            --accent-mint: #4ade80;
+            --accent-light: #bbf7d0;
+            --accent-danger: #f87171;
+            --accent-correct: #22c55e;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background: var(--bg-gradient);
+            color: var(--text-main);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* --- DEKORASI ILUSTRASI SAINS (ANIMATED) --- */
+        .science-icon {
+            position: absolute;
+            font-size: 2.5rem;
+            opacity: 0.15;
+            animation: float 6s ease-in-out infinite;
+            user-select: none;
+            pointer-events: none;
+        }
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-15px) rotate(10deg); }
+        }
+
+        /* --- CONTAINER UTAMA --- */
+        .game-container {
+            width: 90%;
+            max-width: 700px;
+            background-color: var(--bg-card);
+            padding: 35px;
+            border-radius: 24px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+            border: 2px solid rgba(74, 222, 128, 0.25);
+            position: relative;
+            z-index: 10;
+            transition: all 0.4s ease;
+        }
+
+        /* --- TRANSISI HALAMAN HALUS --- */
+        .screen {
+            display: none;
+            animation: fadeIn 0.5s ease-in-out forwards;
+        }
+        .screen.active { display: block; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        h1 {
+            font-size: 2.4rem;
+            color: var(--accent-mint);
+            text-align: center;
+            margin-bottom: 5px;
+            letter-spacing: 1px;
+            text-shadow: 0 0 12px rgba(74, 222, 128, 0.3);
+        }
+
+        .slogan {
+            text-align: center;
+            color: var(--accent-light);
+            font-size: 1rem;
+            font-style: italic;
+            margin-bottom: 25px;
+            line-height: 1.4;
+        }
+
+        /* --- HUD STATS BAR --- */
+        .hud-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0, 0, 0, 0.2);
+            padding: 12px 20px;
+            border-radius: 14px;
+            margin-bottom: 25px;
+            font-size: 0.95rem;
+            border: 1px solid rgba(74, 222, 128, 0.1);
+        }
+        .progress-container {
+            width: 100%;
+            background: rgba(255, 255, 255, 0.1);
+            height: 10px;
+            border-radius: 5px;
+            margin-bottom: 20px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            background: var(--accent-mint);
+            width: 0%;
+            transition: width 0.4s ease;
+        }
+
+        /* --- TOMBOL-TOMBOL --- */
+        .btn {
+            background-color: var(--accent-mint);
+            color: #0d1f19;
+            border: none;
+            padding: 14px 28px;
+            font-size: 1rem;
+            font-weight: bold;
+            border-radius: 12px;
+            cursor: pointer;
+            width: 100%;
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+            margin-top: 12px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+        }
+        .btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 20px rgba(74, 222, 128, 0.4);
+            background-color: #6ee7b7;
+        }
+        .btn-outline {
+            background: transparent;
+            border: 2px solid var(--accent-mint);
+            color: var(--text-main);
+        }
+        .btn-outline:hover {
+            background: rgba(74, 222, 128, 0.1);
+            color: var(--accent-mint);
+        }
+
+        .options-grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 12px;
+            margin-top: 20px;
+        }
+        .option-card {
+            background: rgba(255, 255, 255, 0.04);
+            border: 1px solid rgba(74, 222, 128, 0.2);
+            color: var(--text-main);
+            padding: 16px;
+            text-align: left;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 1rem;
+            transition: all 0.2s ease;
+        }
+        .option-card:hover {
+            background: rgba(74, 222, 128, 0.08);
+            border-color: var(--accent-mint);
+            transform: translateX(5px);
+        }
+
+        /* --- POPUP JENDELA EDUKASI --- */
+        .popup-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(13, 31, 25, 0.9);
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            padding: 20px;
+        }
+        .popup-box {
+            background: var(--bg-card);
+            border-radius: 20px;
+            padding: 30px;
+            max-width: 550px;
+            width: 100%;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            border: 2px solid var(--accent-mint);
+            animation: popUp 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes popUp {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+        .feedback-icon {
+            font-size: 3.5rem;
+            margin-bottom: 15px;
+        }
+
+        /* --- MODAL MATERI & PENGATURAN --- */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.7);
+            z-index: 200;
+            justify-content: center;
+            align-items: center;
+        }
+        .modal-content {
+            background: #163229;
+            padding: 25px;
+            border-radius: 16px;
+            max-width: 500px;
+            width: 90%;
+            border: 1px solid var(--accent-mint);
+        }
+
+        .watermark {
+            text-align: center;
+            font-size: 0.8rem;
+            color: rgba(74, 222, 128, 0.4);
+            margin-top: 30px;
+            letter-spacing: 3px;
+            text-transform: uppercase;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- BACKGROUND SCIENTIFIC ICONS -->
+    <div class="science-icon" style="top: 10%; left: 5%;">🧪</div>
+    <div class="science-icon" style="top: 75%; left: 8%;">🔬</div>
+    <div class="science-icon" style="top: 15%; right: 7%;">⚛️</div>
+    <div class="science-icon" style="top: 70%; right: 5%;">🪐</div>
+
+    <div class="game-container">
+        <!-- ================= 1. MENU UTAMA ================= -->
+        <div id="screen-menu" class="screen active">
+            <h1>SciEscape</h1>
+            <div class="slogan">"Eksplorasi Dunia Sains, Pecahkan Tantangan, Raih Kemenangan!"</div>
+            
+            <p style="text-align: center; color: var(--text-muted); margin-bottom: 25px; line-height: 1.6;">
+                Selamat datang Ilmuwan Muda! Masuki gerbang laboratorium interaktif dan selesaikan 20 misi tantangan sains untuk bisa meloloskan diri.
+            </p>
+
+            <button class="btn" onclick="changeScreen('screen-game'); startMission();">▶️ MULAI PETUALANGAN</button>
+            <button class="btn btn-outline" onclick="openModal('modal-materi')">📖 MATERI & PETUNJUK</button>
+            <button class="btn btn-outline" onclick="openModal('modal-config')">⚙️ PENGATURAN</button>
+            <button class="btn btn-outline" style="border-color: var(--accent-danger); color: var(--accent-danger);" onclick="exitGame()">🚪 KELUAR</button>
+            
+            <div class="watermark">By Rizka</div>
+        </div>
+
+        <!-- ================= 2. GAMEPLAY SCREEN ================= -->
+        <div id="screen-game" class="screen">
+            <div class="hud-bar">
+                <div id="hud-part" style="font-weight: bold; color: var(--accent-mint);">Bagian 1</div>
+                <div>Skor: <span id="hud-score" style="color: var(--accent-light);">0</span></div>
+                <div id="hud-lives">❤️ ❤️ ❤️ ❤️ ❤️</div>
+            </div>
+            
+            <div class="progress-container">
+                <div id="progress-fill-bar" class="progress-fill"></div>
+            </div>
+
+            <h3 id="question-room" style="color: var(--accent-mint); margin-bottom: 10px; font-size: 1.1rem; text-transform: uppercase;">RUANGAN 1</h3>
+            <p id="question-text" style="font-size: 1.1rem; line-height: 1.6; margin-bottom: 20px; color: #fff;"></p>
+
+            <div class="options-grid" id="options-box">
+                <!-- Diisi otomatis oleh JS -->
+            </div>
+
+            <div class="watermark">By Rizka</div>
+        </div>
+
+        <!-- ================= 3. SCREEN GAME OVER ================= -->
+        <div id="screen-gameover" class="screen" style="text-align: center;">
+            <div style="font-size: 4rem;">🧬</div>
+            <h1 style="color: var(--accent-danger); margin-top: 10px;">MISI GAGAL</h1>
+            <div class="slogan" style="color: var(--text-muted);">Energi Eksperimen Habis!</div>
+            <p style="margin-bottom: 25px; line-height: 1.6;">Jangan berkecil hati, Ilmuwan Muda! Kegagalan dalam sains hanyalah bukti bahwa kamu sedang menguji jalan yang salah menuju kebenaran.</p>
+            <button class="btn" onclick="changeScreen('screen-menu')">🔄 COBA LAGI DARI AWAL</button>
+            <div class="watermark">By Rizka</div>
+        </div>
+
+        <!-- ================= 4. SCREEN TAMAT/WIN ================= -->
+        <div id="screen-win" class="screen" style="text-align: center;">
+            <div style="font-size: 4rem;">🏆</div>
+            <h1 style="color: var(--accent-mint);">MISI BERHASIL!</h1>
+            <div class="slogan">Kamu Adalah Ilmuwan Utama</div>
+            <p style="margin-bottom: 25px; line-height: 1.7; color: #e2f1e9;" id="win-message-box">
+                <!-- Diisi via JS -->
+            </p>
+            <button class="btn" onclick="changeScreen('screen-menu')">🏠 KEMBALI KE MENU</button>
+            <div class="watermark">By Rizka</div>
+        </div>
+    </div>
+
+    <!-- ================= JENDELA POPUP EDUKASI ================= -->
+    <div id="popup-edu" class="popup-overlay">
+        <div class="popup-box" id="popup-box-border">
+            <div id="popup-icon" class="feedback-icon">🟢</div>
+            <h2 id="popup-status" style="margin-bottom: 15px;">Jawaban Benar!</h2>
+            <p id="popup-explanation" style="text-align: left; font-size: 0.95rem; line-height: 1.6; margin-bottom: 20px; color: #cbd5e1;"></p>
+            <button class="btn" onclick="closeEduPopup()">LANJUTKAN PETUALANGAN</button>
+        </div>
+    </div>
+
+    <!-- ================= MODAL WINDOWS ================= -->
+    <div id="modal-materi" class="modal" onclick="closeModal('modal-materi')">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <h3 style="color: var(--accent-mint); margin-bottom: 15px;">Materi & Petunjuk Misi</h3>
+            <p style="font-size: 0.95rem; line-height: 1.6; margin-bottom: 15px;">
+                Misi kamu adalah melewati 20 ruangan lab yang terkunci otomatis. Game dibagi menjadi 2 Bagian (Masing-masing 10 soal kurikulum IPA SMP kelas 7-9). Kamu dibekali 5 nyawa cadangan.
+            </p>
+            <button class="btn" onclick="closeModal('modal-materi')">Tutup</button>
+        </div>
+    </div>
+
+    <div id="modal-config" class="modal" onclick="closeModal('modal-config')">
+        <div class="modal-content" onclick="event.stopPropagation()">
+            <h3 style="color: var(--accent-mint); margin-bottom: 15px;">Pengaturan Game</h3>
+            <p style="font-size: 0.95rem; margin-bottom: 15px;">Efek Suara Sintetis aktif secara bawaan browser menggunakan Audio API.</p>
+            <button class="btn" onclick="closeModal('modal-config')">Simpan & Tutup</button>
+        </div>
+    </div>
+
+    <script>
+        // --- DATA SOAL KURIKULUM IPA SMP (Kls 7, 8, 9) ---
+        const totalQuestions = [
+            // --- BAGIAN 1 (SOAL 1-10) ---
+            { q: "Alat laboratorium yang berfungsi spesifik untuk mengukur volume zat cair dengan tingkat ketelitian tinggi adalah...", o: ["A. Tabung reaksi", "B. Gelas kimia (Beaker)", "C. Gelas ukur", "D. Pipet tetes"], c: 2, e: "Gelas ukur didesain khusus dengan skala garis penanda yang presisi untuk mengukur volume cairan, berbeda dengan gelas kimia yang fungsi utamanya hanya untuk menampung atau mencampur zat cair." },
+            { q: "Ketika air mendidih, uap air yang naik ke atas bersentuhan dengan tutup panci yang dingin lalu berubah menjadi titik-titik air. Peristiwa perubahan wujud ini disebut...", o: ["A. Menguap", "B. Mengembun", "C. Menyublim", "D. Membeku"], c: 1, e: "Mengembun (kondensasi) terjadi ketika zat gas kehilangan panas (kalor) saat bersentuhan dengan permukaan yang lebih dingin, sehingga fasanya kembali berubah menjadi zat cair." },
+            { q: "Termometer klinis bekerja memanfaatkan sifat pemuaian zat cair di dalamnya. Mengapa zat cair di dalam termometer memuai saat menyentuh tubuh pasien yang demam?", o: ["A. Molekul zat cair menyusut karena dingin", "B. Partikel zat cair bergerak lebih cepat akibat menerima energi kalor", "C. Zat cair menguap ke udara luar", "D. Terjadi reaksi kimia antara kaca dan kulit"], c: 1, e: "Saat menerima panas (kalor) dari tubuh, energi kinetik partikel zat cair bertambah sehingga mereka bergerak saling menjauh. Hal ini menyebabkan terjadinya pemuaian volume zat cair." },
+            { q: "Zat tunggal yang secara kimiawi tidak dapat diuraikan lagi menjadi zat lain yang lebih sederhana menggunakan metode kimia biasa disebut...", o: ["A. Unsur", "B. Senyawa", "C. Campuran homogen", "D. Larutan"], c: 0, e: "Unsur adalah tingkatan materi murni paling dasar dalam kimia, seperti Oksigen (O), Hidrogen (H), dan Besi (Fe). Jika zat tunggal masih bisa diurai, maka zat itu disebut senyawa." },
+            { q: "Sebuah mobil mainan ditarik ke kanan dengan gaya 15 N dan ditahan ke kiri oleh gaya gesek roda sebesar 5 N. Resultan gaya total yang dialami mobil adalah...", o: ["A. 20 N ke kanan", "B. 10 N ke kanan", "C. 10 N ke kiri", "D. 5 N ke kanan"], c: 1, e: "Resultan gaya searah sumbu horizontal dihitung dengan mengurangi gaya berlawanan arah: 15 N - 5 N = 10 N. Karena gaya kanan lebih besar, arah gerak resultan mengarah ke kanan." },
+            { q: "Organ pencernaan manusia yang berfungsi memproduksi asam klorida (HCl) guna mematikan bakteri pada makanan serta mencerna protein secara kimiawi adalah...", o: ["A. Mulut", "B. Kerongkongan", "C. Lambung", "D. Usus halus"], c: 2, e: "Lambung menghasilkan getah lambung yang mengandung asam lambung (HCl) untuk mengasamkan makanan dan membunuh kuman, serta enzim Pepsin untuk memecah protein menjadi pepton." },
+            { q: "Sel darah manusia yang berbentuk bikonkaf, tidak memiliki inti sel, dan mengandung hemoglobin yang berfungsi mengikat oksigen adalah...", o: ["A. Sel darah putih (Leukosit)", "B. Keping darah (Trombosit)", "C. Plasma darah", "D. Sel darah merah (Eritrosit)"], c: 3, e: "Eritrosit memiliki protein khusus kaya zat besi bernama hemoglobin. Hemoglobin inilah yang mengikat oksigen dari paru-paru untuk dialirkan ke seluruh jaringan sel tubuh." },
+            { q: "Saat mengendarai motor lalu tiba-tiba direm mendadak, tubuh kita otomatis akan terdorong ke arah depan. Peristiwa ini merupakan aplikasi nyata dari...", o: ["A. Hukum I Newton", "B. Hukum II Newton", "C. Hukum III Newton", "D. Hukum Pascal"], c: 0, e: "Hukum I Newton (Inersia/Kelembaman) menyatakan bahwa benda cenderung mempertahankan keadaan diam atau gerak lurus beraturannya. Tubuh terdorong ke depan karena mempertahankan gerak majunya." },
+            { q: "Bagian dari struktur tumbuhan yang berfungsi menyerap air dan garam mineral di dalam tanah, sekaligus memperkokoh berdirinya tanaman adalah...", o: ["A. Batang", "B. Daun", "C. Akar", "D. Bunga"], c: 2, e: "Akar memiliki rambut akar khusus yang memperluas bidang penyerapan air dan zat hara lewat proses osmosis untuk kemudian dialirkan ke pembuluh xilem mengarah ke daun." },
+            { q: "Kelompok makhluk hidup yang berperan menguraikan materi organik dari organisme mati kembali menjadi nutrisi mineral yang menyuburkan tanah disebut...", o: ["A. Produsen", "B. Konsumen primer", "C. Detritivor", "D. Dekomposer (Pengurai)"], c: 3, e: "Dekomposer seperti bakteri saprofit dan jamur menguraikan sisa organisme mati, memecah senyawa kompleks menjadi mineral sederhana yang esensial bagi kesuburan rantai makanan tanah." },
+            
+            // --- BAGIAN 2 (SOAL 11-20) ---
+            { q: "Jaringan pada tumbuhan yang berfungsi mengangkut hasil fotosintesis (glukosa) dari daun menuju ke seluruh bagian tumbuhan lainnya adalah...", o: ["A. Xilem", "B. Floem", "C. Epidermis", "D. Kambium"], c: 1, e: "Floem (pembuluh tapis) mendistribusikan nutrisi organik hasil asimilasi karbon daun ke akar, batang, dan buah. Sedangkan Xilem berfungsi sebaliknya membawa air dari akar." },
+            { q: "Sebuah setrika listrik dipasang pada tegangan 220 Volt dan menarik arus sebesar 2 Ampere. Daya listrik yang dikonsumsi setrika tersebut adalah...", o: ["A. 110 Watt", "B. 220 Watt", "C. 440 Watt", "D. 880 Watt"], c: 2, e: "Daya listrik dihitung menggunakan rumus P = V x I. Jadi, daya setrika tersebut adalah 220 Volt dikali 2 Ampere = 440 Watt." },
+            { q: "Organ pencernaan manusia yang memiliki jonjot-jonjot usus (villi) untuk memperluas permukaan penyerapan sari-sari makanan ke pembuluh darah adalah...", o: ["A. Lambung", "B. Usus Halus", "C. Usus Besar", "D. Anus"], c: 1, e: "Usus halus (terutama jejunum dan ileum) dipenuhi struktur villi yang menyerap asam amino, glukosa, dan asam lemak untuk diedarkan sel darah ke seluruh metabolisme tubuh." },
+            { q: "Komponen ekosistem biotik yang mampu memproduksi makanannya sendiri melalui pemanfaatan energi cahaya matahari dinamakan...", o: ["A. Konsumen", "B. Produsen (Autotrof)", "C. Pengurai", "D. Heterotrof"], c: 1, e: "Produsen seperti tumbuhan hijau bersifat autotrof karena memproses klorofil bersama air dan CO2 menjadi karbohidrat lewat proses fotosintesis berenergi surya." },
+            { q: "Sifat bayangan yang dibentuk oleh cermin datar pada kehidupan sehari-hari saat kita bercermin adalah...", o: ["A. Maya, tegak, sama besar", "B. Nyata, terbalik, diperkecil", "C. Maya, terbalik, diperbesar", "D. Nyata, tegak, sama besar"], c: 0, e: "Cermin datar membentuk bayangan maya (di belakang cermin), tegak (tidak sungsang), dan memiliki ukuran dimensi spasial yang persis sama dengan objek aslinya." },
+            { q: "Organ ekskresi manusia yang berfungsi menyaring darah secara konstan dari sisa metabolisme beracun dan mengeluarkannya dalam bentuk urine adalah...", o: ["A. Paru-paru", "B. Hati", "C. Kulit", "D. Ginjal"], c: 3, e: "Ginjal memiliki jutaan nefron untuk memfiltrasi darah, menyerap kembali zat berguna (reabsorpsi), dan mengekskresikan limbah urea serta air berlebih menjadi urine." },
+            { q: "Planet terdekat dari matahari yang tidak memiliki atmosfer pelindung sehingga suhu siang harinya sangat panas dan suhu malamnya sangat dingin adalah...", o: ["A. Venus", "B. Merkurius", "C. Mars", "D. Jupiter"], c: 1, e: "Merkurius berada paling dekat dengan matahari. Karena ketiadaan atmosfer tebal untuk menahan atau meratakan panas, fluktuasi suhunya sangat ekstrem di tata surya." },
+            { q: "Pernyataan yang tepat mengenai perbedaan utama antara pembelahan sel mitosis dan meiosis yang benar adalah...", o: ["A. Mitosis menghasilkan 4 sel anakan", "B. Meiosis menghasilkan sel anakan yang identik dengan induk", "C. Mitosis menghasilkan sel tubuh (diploid), meiosis menghasilkan sel kelamin (haploid)", "D. Meiosis terjadi di sel-sel kulit"], c: 2, e: "Mitosis berfungsi untuk pertumbuhan dan regenerasi sel tubuh (diploid/2n), sedangkan Meiosis bertujuan menghasilkan gamet sel kelamin dengan jumlah kromosom setengahnya (haploid/n)." },
+            { q: "Kelebihan utama dari penggunaan rangkaian listrik paralel yang dipasang di instalasi kelistrikan rumah tangga adalah...", o: ["A. Menggunakan kabel yang jauh lebih sedikit", "B. Jika salah satu lampu padam, lampu yang lain tetap menyala", "C. Arus listrik menjadi terbagi kecil", "D. Hambatan total rangkaian bertambah besar"], c: 1, e: "Pada rangkaian paralel, tiap percabangan memiliki jalur arus independen. Akibatnya, pemutusan arus di satu cabang tidak akan menghentikan aliran listrik di cabang rumah lainnya." },
+            { q: "Kandungan gas rumah kaca yang paling dominan meningkat di atmosfer akibat pembakaran bahan bakar fosil dan menjadi pemicu utama pemanasan global adalah...", o: ["A. Oksigen", "B. Karbon Dioksida (CO2)", "C. CFC", "D. Nitrogen Dioksida"], c: 1, e: "Emisi gas Karbon Dioksida (CO2) hasil pembakaran batu bara, minyak bumi, dan gas merangkap radiasi infra merah matahari di atmosfer, memicu peningkatan temperatur bumi global." }
+        ];
+
+        // --- GAME STATES ---
+        let currentIndex = 0;
+        let currentScore = 0;
+        let lives = 5;
+
+        // --- AUDIO SYNTHESIZER (Bebas Error File Eksternal) ---
+        function playSound(type) {
+            try {
+                const ctx = new (window.AudioContext || window.webkitAudioContext)();
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+
+                if (type === 'correct') {
+                    osc.frequency.setValueAtTime(523.25, ctx.currentTime); // C5
+                    osc.frequency.setValueAtTime(659.25, ctx.currentTime + 0.1); // E5
+                    gain.gain.setValueAtTime(0.3, ctx.currentTime);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.25);
+                } else if (type === 'wrong') {
+                    osc.frequency.setValueAtTime(293.66, ctx.currentTime); // D4
+                    osc.frequency.setValueAtTime(220.00, ctx.currentTime + 0.1); // A3
+                    gain.gain.setValueAtTime(0.4, ctx.currentTime);
+                    osc.start();
+                    osc.stop(ctx.currentTime + 0.3);
+                }
+            } catch (e) { console.log("Audio not allowed yet"); }
+        }
+
+        // --- SCREEN HUB CONTROL ---
+        function changeScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+        function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+        function exitGame() { alert("Terima kasih sudah berkunjung ke SciEscape!"); window.close(); }
+
+        // --- CORE GAMEPLAY LOGIC ---
+        function startMission() {
+            currentIndex = 0;
+            currentScore = 0;
+            lives = 5;
+            loadQuestion();
+        }
+
+        function loadQuestion() {
+            updateHUD();
+            let currentQ = totalQuestions[currentIndex];
+            
+            // Set Info Bagian Game
+            let currentPart = currentIndex < 10 ? "Bagian 1 (Dasar)" : "Bagian 2 (Lanjutan)";
+            document.getElementById('hud-part').innerText = currentPart;
+            document.getElementById('question-room').innerText = `RUANGAN KE-${currentIndex + 1}`;
+            document.getElementById('question-text').innerText = currentQ.q;
+
+            // Render Tombol Pilihan Jawaban
+            const optionsBox = document.getElementById('options-box');
+            optionsBox.innerHTML = "";
+            currentQ.o.forEach((opt, idx) => {
+                let card = document.createElement('button');
+                card.className = "option-card";
+                card.innerText = opt;
+                card.onclick = () => checkAnswer(idx);
+                optionsBox.appendChild(card);
+            });
+        }
+
+        function updateHUD() {
+            document.getElementById('hud-score').innerText = currentScore;
+            
+            // Bar Nyawa Hati
+            let heartString = "";
+            for(let i=0; i<5; i++) {
+                heartString += (i < lives) ? "❤️ " : "🖤 ";
+            }
+            document.getElementById('hud-lives').innerText = heartString;
+
+            // Progress Bar Grafis
+            let progressPercent = ((currentIndex) / totalQuestions.length) * 100;
+            document.getElementById('progress-fill-bar').style.width = `${progressPercent}%`;
+        }
+
+        function checkAnswer(selectedIdx) {
+            let currentQ = totalQuestions[currentIndex];
+            const popup = document.getElementById('popup-edu');
+            const popupBox = document.getElementById('popup-box-border');
+            const pIcon = document.getElementById('popup-icon');
+            const pStatus = document.getElementById('popup-status');
+            const pExp = document.getElementById('popup-explanation');
+
+            if(selectedIdx === currentQ.c) {
+                // JAWABAN BENAR
+                currentScore += 10;
+                playSound('correct');
+                pIcon.innerText = "🟢";
+                pStatus.innerText = "Jawaban Benar!";
+                pStatus.style.color = "var(--accent-mint)";
+                popupBox.style.borderColor = "var(--accent-mint)";
+                
+                // Efek ledakan confetti kecil saat benar
+                confetti({ particleCount: 30, spread: 40, origin: { y: 0.6 } });
+            } else {
+                // JAWABAN SALAH
+                lives--;
+                playSound('wrong');
+                pIcon.innerText = "❌";
+                pStatus.innerText = "Jawaban Kurang Tepat";
+                pStatus.style.color = "var(--accent-danger)";
+                popupBox.style.borderColor = "var(--accent-danger)";
+            }
+
+            pExp.innerHTML = `<strong>Kunci Jawaban:</strong> ${currentQ.o[currentQ.c]}<br><br><strong>Analisis Ilmiah:</strong> ${currentQ.e}`;
+            popup.style.display = "flex";
+        }
+
+        function closeEduPopup() {
+            document.getElementById('popup-edu').style.display = "none";
+            
+            if(lives <= 0) {
+                changeScreen('screen-gameover');
+                return;
+            }
+
+            // Cek Transisi Kelulusan Per Bagian
+            if(currentIndex === 9) {
+                // Berhasil Selesai Bagian 1
+                triggerConfettiExplosion();
+                alert("🎉 Selamat! Kamu berhasil menyelesaikan seluruh tantangan di BAGIAN 1 dengan tangguh! Bersiaplah memasuki Bagian 2.");
+            }
+
+            currentIndex++;
+
+            if(currentIndex >= totalQuestions.length) {
+                // GAME SELESAI TOTAL
+                triggerConfettiExplosion();
+                document.getElementById('win-message-box').innerText = "Terima kasih telah menyelesaikan semua misi! Semoga petualangan ini membuatmu semakin memahami IPA dan semakin semangat belajar. Sampai jumpa di petualangan berikutnya!";
+                changeScreen('screen-win');
+            } else {
+                loadQuestion();
+            }
+        }
+
+        function triggerConfettiExplosion() {
+            var duration = 3 * 1000;
+            var end = Date.now() + duration;
+
+            (function frame() {
+                confetti({ particleCount: 5, angle: 60, spread: 55, origin: { x: 0 } });
+                confetti({ particleCount: 5, angle: 120, spread: 55, origin: { x: 1 } });
+                if (Date.now() < end) { requestAnimationFrame(frame); }
+            }());
+        }
+    </script>
+</body>
+</html>
