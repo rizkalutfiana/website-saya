@@ -1,0 +1,198 @@
+import os
+import time
+import sys
+import threading
+from colorama import init, Fore, Style
+
+# Inisialisasi Colorama untuk warna di terminal
+init(autoreset=True)
+
+# Data Soal dan Pembahasan (Materi Sel Kelas 8)
+SOAL_DATA = [
+    {
+        "soal": "Unit terkecil dari makhluk hidup yang menyusun tubuh kita disebut...",
+        "opsi": ["A. Jaringan", "B. Organ", "C. Sel", "D. Sistem Organ"],
+        "jawaban": "C",
+        "pembahasan": "Sel adalah unit struktural dan fungsional terkecil dari makhluk hidup."
+    },
+    {
+        "soal": "Bagian sel yang berfungsi mengatur seluruh kegiatan sel (otak sel) adalah...",
+        "opsi": ["A. Sitoplasma", "B. Nukleus (Inti Sel)", "C. Mitokondria", "D. Ribosom"],
+        "jawaban": "B",
+        "pembahasan": "Nukleus atau inti sel mengandung materi genetik dan berfungsi sebagai pusat pengendali sel."
+    },
+    {
+        "soal": "Organel sel yang berfungsi sebagai tempat respirasi sel dan menghasilkan energi adalah...",
+        "opsi": ["A. Kloroplas", "B. Badan Golgi", "C. Lisosom", "D. Mitokondria"],
+        "jawaban": "D",
+        "pembahasan": "Mitokondria adalah 'the powerhouse of cell' karena berfungsi menghasilkan energi (ATP) melalui respirasi sel."
+    },
+    {
+        "soal": "Struktur yang hanya dimiliki oleh sel tumbuhan dan berfungsi menjaga bentuk sel tetap kaku adalah...",
+        "opsi": ["A. Membran Sel", "B. Dinding Sel", "C. Vakuola", "D. Sentriol"],
+        "jawaban": "B",
+        "pembahasan": "Dinding sel hanya ada pada sel tumbuhan (dan jamur/bakteri). Fungsinya memberikan perlindungan dan bentuk yang kaku."
+    },
+    {
+        "soal": "Organel pada sel tumbuhan yang mengandung klorofil untuk fotosintesis adalah...",
+        "opsi": ["A. Kloroplas", "B. Ribosom", "C. Retikulum Endoplasma", "D. Peroksisom"],
+        "jawaban": "A",
+        "pembahasan": "Kloroplas adalah jenis plastida yang mengandung pigmen hijau (klorofil) untuk menangkap cahaya matahari saat fotosintesis."
+    }
+]
+
+# Variabel Global untuk Timer kontrol
+waktu_tersisa = 15
+game_over = False
+jawaban_user = ""
+
+def print_header(teks):
+    """Membuat tampilan header yang menarik"""
+    os.system('cls' if os.name == 'nt' else 'clear')
+    print(Fore.CYAN + "=" * 60)
+    print(Fore.YELLOW + teks.center(60))
+    print(Fore.CYAN + "=" * 60 + "\n")
+
+def animasi_bom():
+    """Menampilkan animasi ledakan bom sederhana saat salah"""
+    bom_frames = [
+        r"""
+           ( )
+            \       
+           ______  
+          /      \ 
+         |  BOMB  |
+          \______/ 
+        """,
+        r"""
+           (\/)
+            \/       
+           ______  
+          /      \ 
+         |  BOMB  |
+          \______/ 
+        """,
+        r"""
+             * * |  *
+           \ | / 
+          --(*)--
+           / | \ 
+          * |  *
+        """,
+        r"""
+         ____   _       ___   _      _ 
+        |  _ \ | |     / _ \ | |    | |
+        | |_) || |    | | | || |    | |
+        |  _ < | |___ | |_| || |___ |_|
+        |_| \_\|_____| \___/ |_____|(_)
+        """
+    ]
+    for frame in bom_frames:
+        os.system('cls' if os.name == 'nt' else 'clear')
+        print(Fore.RED + frame)
+        time.sleep(0.4)
+    time.sleep(1)
+
+def countdown_timer():
+    """Fungsi yang berjalan di background untuk menghitung mundur waktu"""
+    global waktu_tersisa, game_over
+    while waktu_tersisa > 0 and not game_over:
+        # Pindah kursor ke atas sedikit untuk mengupdate waktu tanpa merusak teks input jika memungkinkan
+        # Namun untuk stabilitas terminal, kita tampilkan secara sela waktu standar.
+        time.sleep(1)
+        if jawaban_user != "": # Jika user sudah menjawab, stop countdown sebentar
+            break
+        waktu_tersisa -= 1
+        
+    if waktu_tersisa <= 0 and not game_over:
+        print(Fore.RED + "\n\n[!] WAKTU HABIS! :(")
+        game_over = True
+
+def main_game():
+    global waktu_tersisa, game_over, jawaban_user
+    
+    print_header("SELAMAT DATANG DI GAME TANTANGAN SEL KELAS 8")
+    print(Fore.GREEN + "Aturan Main:")
+    print("- Anda punya waktu 15 detik untuk menjawab setiap soal.")
+    print("- Jawab Benar: Waktu kembali ke 15 detik.")
+    print("- Jawab Salah: Animasi BOM akan muncul & waktu berkurang 2 detik!")
+    print("- Kehabisan Waktu: GAME OVER.")
+    input("\nTekan ENTER untuk memulai tantangan...")
+
+    skor = 0
+    idx = 0
+    
+    while idx < len(SOAL_DATA):
+        game_over = False
+        waktu_tersisa = 15
+        jawaban_user = ""
+        
+        # Jalankan timer di thread terpisah
+        timer_thread = threading.Thread(target=countdown_timer)
+        timer_thread.daemon = True
+        timer_thread.start()
+        
+        soal_sekarang = SOAL_DATA[idx]
+        
+        # Loop tampilan pertanyaan selama waktu masih ada dan belum dijawab
+        while waktu_tersisa > 0 and jawaban_user == "":
+            print_header(f"SOAL NO {idx + 1} | SKOR: {skor}")
+            print(Fore.WHITE + f"Sisa Waktu: {Fore.RED if waktu_tersisa <= 5 else Fore.GREEN}{waktu_tersisa} detik\n")
+            print(Fore.LIGHTYELLOW_EX + soal_sekarang["soal"] + "\n")
+            for opsi in soal_sekarang["opsi"]:
+                print(Fore.LIGHTBLUE_EX + opsi)
+            
+            print(Fore.WHITE + "\nJawab (A/B/C/D): ", end="", flush=True)
+            
+            # Menggunakan select atau input non-blocking agar timer terlihat dinamis di terminal agak rumit,
+            # Jadi kita gunakan input standar. Timer tetap berjalan di background.
+            # Jika user diam saja, ketukan enter berikutnya akan memicu check game_over.
+            jawaban_user = input().strip().upper()
+            
+            if game_over:
+                break
+
+        if game_over or waktu_tersisa <= 0:
+            break # Keluar ke menu game over
+        
+        # Validasi Jawaban
+        if jawaban_user == soal_sekarang["jawaban"]:
+            skor += 20
+            print(Fore.GREEN + "\n[✔] JAWABAN BENAR!")
+            print(Fore.CYAN + f"Pembahasan: {soal_sekarang['pembahasan']}")
+            print(Fore.GREEN + "Waktu di-reset kembali ke 15 detik!")
+            waktu_tersisa = 15
+            idx += 1 # Lanjut soal berikutnya
+            time.sleep(4)
+        else:
+            print(Fore.RED + "\n[✘] JAWABAN SALAH!")
+            animasi_bom()
+            waktu_tersisa -= 2
+            print(Fore.RED + f"Waktu dikurangi 2 detik! Sisa waktu sekarang: {max(0, waktu_tersisa)} detik")
+            jawaban_user = "" # Reset supaya user bisa coba lagi soal yang sama jika waktu masih ada
+            time.sleep(2)
+            if waktu_tersisa <= 0:
+                game_over = True
+                break
+
+    # Selesai Game (Menang atau Kalah)
+    if skor == 100:
+        print_header("SELAMAT! KAMU MENANG!")
+        print(Fore.GREEN + f"Kamu berhasil menjawab semua soal dengan benar! Skor Akhir: {skor}")
+    else:
+        print_header("GAME OVER")
+        print(Fore.RED + f"Yah, kamu kehabisan waktu atau kalah. Skor Akhir: {skor}")
+        
+    # Pilihan Mengulang
+    print(Fore.YELLOW + "\nApakah kamu ingin mengulang permainan?")
+    print("1. Ya, Main Lagi")
+    print("2. Tidak, Keluar")
+    pilihan = input("Masukkan pilihan (1/2): ").strip()
+    
+    if pilihan == "1":
+        main_game()
+    else:
+        print(Fore.CYAN + "\nTerima kasih telah bermain! Belajar sel jadi lebih mudah kan? Bye!")
+
+if __name__ == "__main__":
+    main_game()
